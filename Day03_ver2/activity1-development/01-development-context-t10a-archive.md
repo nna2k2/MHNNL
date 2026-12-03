@@ -1,0 +1,3 @@
+# T10a — Bản lưu checkpoint Bước 1 (scope cũ)
+
+Bản lưu tóm tắt, không phải context hoặc gate của WL-05. T10a chỉ kiểm `D02:US-05` / `D02:AC-05-03`: staff đã xác thực tới tầng đọc fixture giả, patient đã xác thực bị chặn trước tầng đọc. Dùng mẫu `GET /api/appointments`, tái sử dụng `demoAuth` và `requireRole("staff")`; không chốt route/payload mới. Không UI, không migration, không đọc nghiệp vụ thật, không tuyên bố bao phủ AC-05-01/02; Q11 còn mở trong scope cũ. Không cấp quyền mới. Human đã duyệt context T10a và cho phép Bước 2 riêng cho phiên đó. Quyết định này không chuyển sang scope mới. Giữ nguyên [coding log T10a](02-coding-log.md) và [artifact T10a](02-t10a-workshop.js).

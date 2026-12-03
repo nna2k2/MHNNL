@@ -54,6 +54,21 @@ async function migrate() {
       on appointments(slot_id)
       where status in ('booked', 'confirmed');
 
+    create table if not exists waitlist_entries (
+      id serial primary key,
+      patient_id integer not null references patients(id),
+      doctor_id integer not null constraint waitlist_entries_doctor_fk references doctors(id),
+      desired_date date not null,
+      start_time time(0) not null,
+      end_time time(0) not null,
+      status varchar(20) not null default 'waiting',
+      check (start_time < end_time)
+    );
+
+    create unique index if not exists one_waiting_entry_per_window
+      on waitlist_entries(patient_id, doctor_id, desired_date, start_time, end_time)
+      where status = 'waiting';
+
   `);
 }
 

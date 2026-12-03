@@ -185,6 +185,14 @@
                 </select>
               </div>
               <div id="slotList" class="rail-wrap"></div>
+              <form id="waitlistForm" class="controls" aria-label="Ghi danh chờ khám">
+                <label>Bác sĩ <select id="waitlistDoctor" required></select></label>
+                <label>Ngày mong muốn <input id="waitlistDate" type="date" required /></label>
+                <label>Từ <input id="waitlistStart" type="time" required /></label>
+                <label>Đến <input id="waitlistEnd" type="time" required /></label>
+                <button class="btn btn--primary" type="submit">Ghi danh chờ khám</button>
+                <p role="status" id="waitlistFeedback"></p>
+              </form>
             </section>
           </div>
 

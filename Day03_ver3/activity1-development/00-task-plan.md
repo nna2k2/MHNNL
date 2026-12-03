@@ -1,0 +1,40 @@
+# WB-3 · Activity 1 · Bước 0 — Task Planning và Decomposition
+
+**Trạng thái:** Human đã chọn WL-01 làm pilot duy nhất của v3 và yêu cầu làm Bước 1. Chưa duyệt coding; chưa chạy hệ thống hoặc kiểm thử.
+
+## 1. Căn cứ và baseline
+
+- `WB-3_4.pdf`, tr. 5–6: phân rã thành task có thể thực hiện và kiểm riêng, ghi mục tiêu, US/AC, thành phần, phụ thuộc, ưu tiên, độ phức tạp; đề cử một task cho workshop 35 phút. Không sinh mã ở Bước 0.
+- Workbook ưu tiên Specification Package đã chốt. Không tìm thấy `waitlist-feature.md` trong checkout này; dùng hồ sơ Day02 đã duyệt cho workshop làm fallback: [Business Rules](../../Day02/activity1-requirements/02-BusinessRules.md), [User Stories](../../Day02/activity1-requirements/03-UserStories.md), [Acceptance Criteria](../../Day02/activity1-requirements/04-AcceptanceCriteria.md), [Architecture Blueprint](../../Day02/activity2-architecture/04-ArchitectureBlueprint.md), [Design Context](../../Day02/activity2-architecture/06-DesignContext.md). Đây không phải Frozen Spec và không phải duyệt triển khai. Nếu có Specification Package có hiệu lực, đối chiếu trước Bước 1; không trộn ID với Day02.
+- **Checkout hiện tại, rà tĩnh:** [`server.js`](../../server.js) chỉ đăng ký route auth, doctor và appointment dưới `/api`; [`src/db/migrate.js`](../../src/db/migrate.js) chỉ tạo sáu bảng baseline, không có bảng waitlist. [`public/js/main.js`](../../public/js/main.js) và [`public/js/views/patient.js`](../../public/js/views/patient.js) có luồng bệnh nhân tìm bác sĩ, xem slot, đặt/xem lịch; không thấy luồng tự ghi danh chờ trong main app. Tái sử dụng UI/auth hiện có, danh mục bác sĩ, PostgreSQL và cấu trúc route → service → repository. Không suy ra schema của DB đang chạy từ kiểm tra mã.
+- Day02 ghi nhận route/UI/schema waitlist ở một checkout cũ chưa được xác minh runtime; không coi là đã tích hợp trong checkout này. T10a, fixture và hồ sơ các Day03 trước không phải baseline main app. Không sửa hoặc kế thừa gate chọn pilot từ `Day03_ver2`.
+
+## 2. Coding tasks và truy vết
+
+ID US/AC/Q/R bên dưới thuộc Day02. US-01/02 chưa có AC chính thức; `P-01*`/`P-02*` là kiểm chứng đề xuất, cần Human xác nhận. P0 = nền hoặc luồng ưu tiên, P1 = sau pilot; không thay mức Must của backlog Day02. Complexity là ước lượng, không phải cam kết thời gian.
+
+1. **WL-01 — Patient tự ghi danh (vertical slice).** Cho bệnh nhân đăng nhập chọn bác sĩ và khung giờ mong muốn trong MedBook; backend lấy chủ mục từ phiên, lưu mục chờ thật và hiển thị xác nhận. Gồm migration/repository tối thiểu cho mục chờ, không làm nền offer. **US/AC:** US-01, Q02–Q03; `P-01a`: bệnh nhân chưa có lịch hoặc đã có lịch đều ghi danh được; mục lưu đúng chủ, bác sĩ và khung giờ, không làm đổi lịch/slot. `P-01b`: không đăng nhập hoặc staff không thể ghi; dữ liệu gửi lên không thể gán mục cho bệnh nhân khác. **Thành phần:** UI patient, API/auth, service/repository, PostgreSQL. **Phụ thuộc:** baseline MedBook, không phụ thuộc task mới. **Ưu tiên:** P0. **Độ phức tạp:** Medium.
+2. **WL-02 — Patient xem và tự rút mục của mình.** Cho bệnh nhân tìm và rút mục đang chờ; backend kiểm chủ sở hữu. Không tự quyết nhánh đang có offer. **US/AC:** US-02/Q02; `P-02a`: sau tải lại mục đã rút không còn đang chờ; `P-02b`: không xem/rút mục của người khác. **Thành phần:** UI patient, API/auth, service/repository, PostgreSQL. **Phụ thuộc:** nền mục chờ WL-01; kiểm riêng với mục dựng sẵn. **Ưu tiên:** P1. **Độ phức tạp:** Medium.
+3. **WL-05 — Staff xem danh sách chờ chỉ đọc.** Cho staff mở danh sách; không cấp quyền ghi, không tự chọn trường hiển thị. **US/AC:** US-05, AC-05-01/03; AC-05-02 chỉ hoàn tất cùng WL-03A. **Thành phần:** UI staff, API/auth, service/repository đọc, PostgreSQL. **Phụ thuộc:** nền mục chờ WL-01; kiểm riêng với mục dựng sẵn, không cần WL-02 hay offer. **Ưu tiên:** P1. **Độ phức tạp:** Medium.
+4. **WL-03A — Xét slot, chọn ứng viên và công bố offer.** Nối sau commit của luồng hủy, mô phỏng riêng hai nguồn còn lại theo R-01; lọc và xếp theo R-02, giữ slot không bị đặt trước bởi offer, áp giới hạn offer hiệu lực; không có ứng viên thì giữ slot khả dụng. **US/AC:** US-03, AC-03-01–05/07/08 (AC-03-01 hoàn tất cùng WL-03B); AC-05-02 cùng WL-05. **Thành phần:** điều phối waitlist, appointment/slot service, PostgreSQL offer, điểm gọi nội bộ. **Phụ thuộc:** WL-01; kiểm riêng bằng slot và mục chờ kiểm thử. **Ưu tiên:** P1. **Độ phức tạp:** High.
+5. **WL-03B — Patient xem offer của mình.** Hiện offer trong MedBook theo chủ sở hữu, không thêm kênh ngoài. **US/AC:** US-03, AC-03-01/06, Q05/Q09/Q11. **Thành phần:** UI patient, API/auth, service/repository offer. **Phụ thuộc:** hợp đồng/lưu trữ offer của WL-03A; kiểm riêng bằng offer dựng sẵn. **Ưu tiên:** P1. **Độ phức tạp:** Medium.
+6. **WL-04A — Chấp nhận offer, đặt/đổi lịch giao dịch.** Kiểm chủ sở hữu, hiệu lực và khả dụng; giữ lịch cũ nếu lỗi, không giao dịch mới khi phản hồi lặp; giữ luồng staff xác nhận hiện hành, kênh báo bác sĩ chưa chốt. **US/AC:** US-04, AC-04-01–04/07/08/11–13 và nhánh phản hồi muộn AC-04-06/10. **Thành phần:** UI patient/API, waitlist và appointment/slot service, PostgreSQL transaction. **Phụ thuộc:** lõi offer WL-03A; WL-03B cho demo UI, không bắt buộc để kiểm service. **Ưu tiên:** P1. **Độ phức tạp:** High.
+7. **WL-04B — Từ chối, hết hạn và xét tiếp.** Không tự kết thúc mục chờ hoặc mời lại cùng người/slot/đợt; sweep hỗ trợ xét tiếp, không quyết định mốc hiệu lực. **US/AC:** US-04, AC-04-05/06/08–10/12, R-02/R-03. **Thành phần:** UI/API phản hồi, waitlist service, sweep nội bộ, PostgreSQL. **Phụ thuộc:** lõi offer và bộ xét của WL-03A; phối hợp WL-04A để dùng chung kiểm quyền/hiệu lực và phản hồi lặp; không phụ thuộc giao dịch đổi lịch. **Ưu tiên:** P1. **Độ phức tạp:** High.
+
+## 3. Thứ tự và ranh giới tích hợp
+
+1. WL-01 trước: migration mục chờ là phần kỹ thuật của cùng lát cắt, không phải pilot thứ hai.
+2. Sau WL-01, WL-02, WL-05 và WL-03A có thể tách lượt; thống nhất hợp đồng mục chờ trước. AC-05-02 chỉ được ghi đạt khi đối chiếu WL-05 với nhánh không có ứng viên của WL-03A.
+3. Sau khi có hợp đồng offer WL-03A, WL-03B và hai task WL-04 có thể kiểm riêng; tích hợp sau khi thống nhất quyền, hiệu lực và trạng thái phản hồi. Hai nguồn slot mô phỏng không chứng minh tích hợp production.
+
+## 4. Đề cử duy nhất cho workshop: WL-01
+
+**Patient tự ghi danh trong main app MedBook.** US-01 là khoảng trống quan sát được, có một đường demo từ UI qua Express/auth tới PostgreSQL và tạo dữ liệu cho các task sau. Giữ demo một màn/biểu mẫu, một luồng ghi và phản hồi xác nhận; không cần staff view, rút mục, offer, ghép slot, sweep, thông báo hay đổi lịch. Khả thi trong timebox nếu môi trường MedBook/PostgreSQL dev/test đã sẵn sàng và hợp đồng nhập tối thiểu được xác nhận ở Bước 1.
+
+**Minh chứng dự kiến, không phải kết quả đã chạy:** đăng nhập bằng patient seed → chọn bác sĩ và khung giờ mong muốn → gửi từ UI MedBook → thấy xác nhận → đối chiếu mục đã lưu trong PostgreSQL dev/test bằng truy vấn đọc riêng, không cần thêm API đọc. Kiểm cả bệnh nhân đã có lịch, từ chối role sai/tạo mục thay người khác và không đổi lịch/slot. Fixture có thể dựng dữ liệu đầu vào, không thay UI/API/PostgreSQL của pilot.
+
+## 5. Human Review — Quyết định cần xác nhận
+
+- **Gate Bước 0 — đã chốt:** Human chọn WL-01 làm pilot duy nhất cho v3 và yêu cầu thực hiện [Bước 1 — Development Context](01-development-context.md). Lát cắt gồm UI patient + ghi có phân quyền + PostgreSQL. Quyết định không thay đổi v2, không duyệt coding hoặc Activity 2.
+- **Đầu vào Bước 1:** Xác nhận `P-01a/b`; làm rõ biểu diễn khung giờ, trường tối thiểu, dữ liệu sai và có cần hành vi với ghi danh lặp trong pilot không. Không tự suy route/payload/mã lỗi, ràng buộc chống trùng hay liên kết lịch cũ. Không thêm số điện thoại, thông tin y tế hoặc ghi chú tự do vào đề xuất dữ liệu pilot.
+- **Giữ Open:** Q08 hiển thị/lỗi offer; Q09 kênh báo bác sĩ; Q10 ngoại lệ; Q11 trường/dữ liệu sai/retention/audit; Q12 chỉ số/ngưỡng. Không tự chốt mốc kỹ thuật T, định danh đợt, cơ chế phục hồi, tham chiếu lịch cũ hay rút khi đang có offer. Giữ nguyên quy tắc đã chốt ở Day02.

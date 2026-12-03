@@ -25,13 +25,23 @@ export async function loadDoctors() {
   }
   if (el("doctorSearch").value.trim()) params.set("q", el("doctorSearch").value.trim());
 
-  state.doctors = await api(`/api/doctors?${params.toString()}`);
+  const session = state.user;
+  const doctors = await api(`/api/doctors?${params.toString()}`);
+  if (state.user !== session) return;
+  state.doctors = doctors;
   updateMetric("doctorMetric", state.doctors.length);
   updateMetric("staffDoctorMetric", state.doctors.length);
   updateMetric(
     "patientSlotMetric",
     state.doctors.reduce((sum, doctor) => sum + Number(doctor.availableSlots || 0), 0),
   );
+
+  const select = el("waitlistDoctor");
+  const selected = select.value;
+  select.innerHTML = '<option value="">Chọn bác sĩ</option>' + state.doctors.map(
+    (doctor) => `<option value="${escapeHtml(doctor.id)}">${escapeHtml(doctor.name)}</option>`,
+  ).join("");
+  if (state.doctors.some((doctor) => String(doctor.id) === selected)) select.value = selected;
 
   const list = el("doctorList");
   list.innerHTML = state.doctors.length
@@ -92,6 +102,28 @@ export async function loadSlots(doctorId = state.selectedDoctorId) {
   });
 
   onClick(list, "[data-book]", (button) => bookAppointment(Number(button.dataset.book)));
+}
+
+export async function enrollWaitlist(event) {
+  event.preventDefault();
+  const session = state.user;
+  if (session?.role !== "patient") return;
+  const feedback = el("waitlistFeedback");
+  feedback.textContent = "";
+  try {
+    await api("/api/waitlist", {
+      method: "POST",
+      body: JSON.stringify({
+        doctorId: Number(el("waitlistDoctor").value),
+        date: el("waitlistDate").value,
+        startTime: el("waitlistStart").value,
+        endTime: el("waitlistEnd").value,
+      }),
+    });
+    if (state.user === session) feedback.textContent = "Đã ghi danh chờ khám. Chưa đặt lịch.";
+  } catch (error) {
+    if (state.user === session) feedback.textContent = error.message;
+  }
 }
 
 export async function bookAppointment(slotId) {

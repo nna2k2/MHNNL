@@ -9,6 +9,7 @@ import {
   showLogin,
 } from "./views/login.js";
 import {
+  enrollWaitlist,
   loadDoctors,
   loadMyAppointments,
   loadSlots,
@@ -128,6 +129,7 @@ function bindEvents() {
   el("doctorSearch").addEventListener("keydown", (event) => {
     if (event.key === "Enter") guard(loadDoctors)(event);
   });
+  el("waitlistForm").addEventListener("submit", guard(enrollWaitlist));
   el("slotDate").addEventListener("change", guard(() => loadSlots()));
   el("refreshMyAppointments").addEventListener("click", guard(loadMyAppointments));
 
